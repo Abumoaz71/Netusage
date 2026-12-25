@@ -1,0 +1,40 @@
+name: Build APK
+
+on:
+  push:
+    paths:
+      - 'netusage.zip'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Unzip project
+        run: unzip -q -o netusage.zip -d src
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.7'
+
+      - name: Download Cairo font (optional)
+        run: |
+          curl -fsSL -o src/app/src/main/assets/cairo.ttf \
+            "https://github.com/google/fonts/raw/main/ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf" || echo "Using system font"
+
+      - name: Build APK
+        run: gradle -p src :app:assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: estehlak-elnet
+          path: src/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
